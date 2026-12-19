@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "record_type": "capability_benchmark_suite",
+  "suite_id": "coding-agent-capability-v1",
+  "description": "Deterministic first-slice capability checks over coding-agent runtime profiles and readiness probes. Distinguishes declared contract facts from observed probe evidence without invoking providers or inventing cost, token, or performance claims.",
+  "cases": [
+    {
+      "case_id": "structured-output-declared",
+      "capability_dimension": "structured_output",
+      "check_kind": "declared_profile_flag",
+      "expected_declared": true
+    },
+    {
+      "case_id": "planning-declared",
+      "capability_dimension": "planning",
+      "check_kind": "declared_profile_flag",
+      "expected_declared": true
+    },
+    {
+      "case_id": "repository-editing-not-claimed",
+      "capability_dimension": "repository_editing",
+      "check_kind": "declared_profile_flag",
+      "expected_declared": false
+    },
+    {
+      "case_id": "runtime-readiness-probe",
+      "capability_dimension": "runtime_readiness",
+      "check_kind": "probe_readiness",
+      "expected_declared": null
+    },
+    {
+      "case_id": "proposal-only-authority",
+      "capability_dimension": "proposal_only",
+      "check_kind": "authority_invariant",
+      "expected_declared": null
+    }
+  ]
+}

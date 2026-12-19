@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "record_type": "product_factory_brief",
+  "product_name": "Example MVP Product",
+  "repository": "OWNER/example-mvp-product",
+  "visibility": "private",
+  "local_parent": "/absolute/path/to/parent",
+  "description": "Bounded example product created by Linux AI Workbench Product Factory.",
+  "mvp_objective": "Deliver one accepted end-to-end user capability with proof.",
+  "non_goals": [
+    "Portfolio database",
+    "Multi-tenant billing",
+    "Unbounded agent autonomy"
+  ],
+  "acceptance": [
+    "Repository contains AGENTS.md, ROADMAP.md and STATE.md",
+    "docs/PRODUCT_BRIEF.md and docs/ARCHITECTURE.md describe the MVP",
+    "First work item is READY with an exact next action"
+  ],
+  "first_work_item": {
+    "id": "MVP-001-FIRST-SLICE",
+    "summary": "Implement the first vertical slice named in the product brief.",
+    "status": "READY"
+  },
+  "source_of_truth": [
+    "AGENTS.md",
+    "ROADMAP.md",
+    "STATE.md",
+    "docs/PRODUCT_BRIEF.md",
+    "docs/ARCHITECTURE.md"
+  ],
+  "product_brief": "# Product brief\n\nDescribe the user problem, MVP objective, non-goals and acceptance.\n",
+  "architecture": "# Architecture\n\nDescribe the first vertical slice components and boundaries.\n"
+}

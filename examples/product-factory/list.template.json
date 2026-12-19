@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "record_type": "product_portfolio_list_request",
+  "roots": [
+    "/absolute/path/to/projects-parent"
+  ],
+  "max_candidates": 64,
+  "portfolio_id": "portfolio-example-001"
+}

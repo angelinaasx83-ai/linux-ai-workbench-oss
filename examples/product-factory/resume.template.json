@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "record_type": "product_portfolio_resume_request",
+  "roots": [
+    "/absolute/path/to/projects-parent"
+  ],
+  "selector": "example-mvp-product",
+  "resume_id": "resume-example-001"
+}

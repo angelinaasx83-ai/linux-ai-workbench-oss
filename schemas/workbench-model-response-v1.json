@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workbench-model-response-v1",
+  "title": "Linux AI Workbench model response v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "record_type", "mission_id", "provider_id", "model_id",
+    "role", "status", "repository_head", "context_digest", "handoff_digest",
+    "proposal", "affected_paths", "acceptance_mapping", "assumptions",
+    "uncertainty", "blocker", "evidence_references", "requested_next_action",
+    "mutation_authorized", "execution_authorized", "commit_authorized",
+    "push_authorized", "merge_authorized", "result_digest"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "record_type": {"const": "workbench_model_response"},
+    "mission_id": {"type": "string", "pattern": "^mission-[0-9a-f]{16}$"},
+    "provider_id": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]*$"},
+    "model_id": {"type": ["string", "null"]},
+    "role": {"enum": ["builder", "reviewer", "recovery", "handoff"]},
+    "status": {"enum": ["proposal_ready", "review_complete", "correction_ready", "recovery_proposed", "blocked", "needs_input", "policy_stop"]},
+    "repository_head": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "context_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "handoff_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "proposal": {"type": ["object", "null"]},
+    "affected_paths": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "acceptance_mapping": {"type": "object"},
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "uncertainty": {"type": ["string", "null"]},
+    "blocker": {"type": ["string", "null"]},
+    "evidence_references": {"type": "array", "items": {"type": "object"}},
+    "requested_next_action": {"enum": ["ingest_proposal", "human_input", "policy_stop", "none"]},
+    "mutation_authorized": {"const": false},
+    "execution_authorized": {"const": false},
+    "commit_authorized": {"const": false},
+    "push_authorized": {"const": false},
+    "merge_authorized": {"const": false},
+    "result_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

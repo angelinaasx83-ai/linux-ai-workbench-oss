@@ -1,0 +1,697 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(
+    cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
+    pwd -P
+)"
+
+show_help() {
+    cat <<'EOF'
+Linux AI Workbench
+
+Usage:
+  ./ai
+  ./ai help
+  ./ai <command>
+  ./ai upgrade
+  ./ai selftest
+  ./ai integrate doctor [codex|claude|gemini|grok] [--json]
+  ./ai integrate discover [codex|claude|gemini|grok] [--json]
+  ./ai integrate onboard <provider-id> [--json]
+  ./ai integrate pack export <codex|claude|gemini|grok>
+  ./ai integrate pack validate <pack.json|->
+  ./ai integrate guide [codex|claude|gemini|grok]
+  ./ai integrate prompt <builder|reviewer|recovery|handoff> [codex|claude|gemini|grok]
+  ./ai integrate skills
+  ./ai mission start <goal> [--provider <provider>] [--model <model>] [--allow <path> --accept <command>]
+  ./ai mission status [mission-id] [--json]
+  ./ai mission next [mission-id] [--json]
+  ./ai mission provider-command [mission-id] [--json]
+  ./ai mission invoke [mission-id] [--json]
+  ./ai mission approve <mission-id> --allow <path> --accept <command>
+  ./ai mission {resume|pause|report} <mission-id>
+  ./ai mission instructions [provider]
+  ./ai mission model-pack <mission-id> [--provider <provider>] [--model <model>] [--role <role>] [--format prompt|json]
+  ./ai mission ingest <mission-id> <response.json|->
+  ./ai mission handoff <mission-id> --provider <provider> [--format prompt|json]
+  ./ai context package <request.json|->
+  ./ai observe capsule <request.json|->
+  ./ai provider status [provider-id] [--capability <capability-id>] [--json]
+  ./ai provider health [codex|claude|gemini|grok] [--refresh]
+  ./ai provider runtime {profile|probe} [codex|claude|gemini|grok]
+  ./ai provider runtime run <request.json|->
+  ./ai provider benchmark <request.json|->
+  ./ai provider capability-benchmark <request.json|->
+  ./ai provider route <request.json|->
+  ./ai provider handoff <request.json|->
+  ./ai provider gemini <request.json|->
+  ./ai benchmark fusion list [--json]
+  ./ai benchmark fusion run <scenario|file> [--agent-result <result.json> --fusion-result <result.json>]
+  ./ai benchmark fusion compare <agent-result.json> <fusion-result.json>
+  ./ai benchmark fusion report <comparison.json>
+  ./ai develop goal <contract.json|->
+  ./ai develop start <contract.json|-> <approval-digest>
+  ./ai develop continue <session-id>
+  ./ai develop plan <goal-plan.json|->
+  ./ai develop run <goal-plan.json|-> <approval-digest>
+  ./ai develop resume <controller-id>
+  ./ai develop recovery {plan|run|resume|status} ...
+  ./ai develop status <session-or-controller-id> [--json]
+  ./ai task build <intent.json|->
+  ./ai task build-paste
+  ./ai task execute <intent.json|->
+  ./ai task execute-paste [--return]
+  ./ai task run <task.json|->
+  ./ai task paste [--return]
+  ./ai task verify <capsule-dir>
+  ./ai workflow run <workflow.json|->
+  ./ai workflow build <goal.json|->
+  ./ai workflow execute <goal.json|->
+  ./ai proposal preview <workflow.json|->
+  ./ai proposal approve <preview.json|-> <exact-preview-digest>
+  ./ai policy list
+  ./ai policy lookup <policy-id>
+  ./ai profile list
+  ./ai profile inspect <profile-id>
+  ./ai profile match <profile-id> <workflow.json|->
+  ./ai agent plan <request.json|->
+  ./ai agent execute <request.json|->
+  ./ai agent execute-retry <request.json|->
+  ./ai agent run [--provider <provider-id>] <goal|->
+  ./ai agent continue <run-reference> <correction|->
+  ./ai agent repair <run-reference>
+  ./ai parallel run <request.json|->
+  ./ai github issue <issue-ref>
+  ./ai github pr-publish <request.json|->
+  ./ai tool call <request.json|->
+  ./ai repo map [<query>] [--json]
+  ./ai ask [--provider <provider-id>] <question|->
+  ./ai plan [--provider <provider-id>] <goal|->
+  ./ai session create [--provider <provider-id>] <title>
+  ./ai session {list|show} [<session-id>] [--json]
+  ./ai session {ask|plan|resume} [--provider <provider-id>] <session-id> <text|->
+  ./ai skill {list|show} [<skill-id>] [--json]
+  ./ai skill run [--provider <provider-id>] [--set key=value] <skill-id> [<instruction|->]
+  ./ai background create <job.json|->
+  ./ai background list [--json]
+  ./ai background show <job-id> [--json]
+  ./ai background tick [--max-jobs <1-10>]
+  ./ai background cancel <job-id>
+  ./ai background notifications [--json]
+  ./ai project create <brief.json|->
+  ./ai project specify <request.json|->
+  ./ai project list <request.json|->
+  ./ai project resume <request.json|->
+  ./ai roles preview <request.json|->
+  ./ai roles run <preview.json|-> <approval.json|->
+  ./ai operations preview <request.json|->
+  ./ai operations run <preview.json|-> <approval.json|->
+
+Available commands:
+  help          Show this help message.
+  doctor        Check whether the Workbench foundation is healthy.
+  capabilities  Show factual capabilities detected in this repository.
+  status        Show repository, Git, task, and Workbench state.
+  context       Show compact factual context for AI handoff.
+  handoff       Show ready-to-paste context for continuing in a new AI chat.
+  upgrade       Safely update an existing canonical clone, then verify it.
+  selftest      Run an isolated real end-to-end Workbench self-test.
+  integrate     Diagnose and onboard proposal-only provider integrations.
+  mission       Start, approve and continue provider-neutral, proof-carrying development missions.
+  provider      Inspect provider availability, readiness, and capabilities.
+  benchmark     Prepare and compare matched agent-alone and Fusion evidence.
+  develop       Run an approval-bound Fusion development session over canonical Workflows.
+  task          Run bounded TaskSpec execution commands.
+  workflow      Build or run a bounded ordered TaskSpec workflow.
+  proposal      Preview risk or create exact digest-bound approval evidence.
+  policy        Inspect the canonical policy registry and risk classes.
+  profile       Inspect or match trusted low-risk workflow profiles.
+  agent         Run a goal interactively, or use lower-level provider-backed workflow commands.
+  parallel      Plan, confirm once, and concurrently run 2-3 isolated worktree tasks.
+  github        Fetch a GitHub issue or publish a confirmed draft pull request via gh.
+  tool          Execute one bounded allowlisted tool call (read-only github.issue.read).
+  repo          Build a deterministic symbol-aware repository map.
+  ask           Answer a repository question without changing files.
+  plan          Produce a repository-grounded implementation plan without changing files.
+  session       Create, inspect and resume compact repository conversations.
+  skill         Discover and run checked-in repository skills and playbooks.
+  background    Manage bounded repository-local plan-only jobs and notifications.
+  project       Bootstrap, specify, list, or resume Workbench-managed product projects.
+  roles         Run bounded architect/builder/reviewer workflows with grounded handoffs.
+  operations    Coordinate 2–3 isolated bounded workflows under concurrency, approval and timing gates.
+
+Current boundary:
+  Help, doctor, capabilities, status, context, handoff, upgrade, selftest, provider-neutral missions and Model Access Kit, provider integration doctor/discovery/onboarding/portable packs/guide/prompts/skills, provider status/runtime/benchmark/capability-benchmark/route/handoff/gemini, matched agent-alone versus Fusion evidence benchmarks, task, workflow, proposal review/approval evidence, policy/profile inspection, repository map, read-only ask/plan, provider-backed agent, Fusion goal-to-milestone delivery and blocker recovery, isolated parallel worktrees, GitHub issue/PR delivery via system gh, bounded tool calling (github.issue.read), bounded background commands, Product Factory new-project bootstrap, Product Factory MVP specify, Product Factory portfolio list/resume, role-based architect/builder/reviewer workflows, and bounded multi-workflow operations are implemented in this CLI.
+  Future commands must not be treated as available capabilities.
+
+Safety:
+  This CLI does not commit, push, use sudo, or perform destructive actions on the Workbench repository itself.
+  GitHub PR publication creates draft pull requests only after explicit yes confirmation.
+  Product Factory creates a separate GitHub repository and local checkout only after explicit yes confirmation.
+  Product Factory MVP specify writes allowlisted project docs only after explicit yes confirmation.
+  Product Factory portfolio list and resume are read-only: no project mutation, no network, no shell directory change.
+EOF
+}
+
+command="${1:-help}"
+
+case "$command" in
+    help|-h|--help)
+        show_help
+        ;;
+    doctor)
+        exec "$SCRIPT_DIR/scripts/doctor.sh"
+        ;;
+    capabilities)
+        exec "$SCRIPT_DIR/scripts/capabilities.sh"
+        ;;
+    status)
+        exec "$SCRIPT_DIR/scripts/status.sh"
+        ;;
+    context)
+        exec "$SCRIPT_DIR/scripts/context.sh" "${@:2}"
+        ;;
+    observe)
+        if [[ "$#" -ne 3 || "${2:-}" != "capsule" ]]; then
+            printf 'ERROR: observe requires capsule plus one request JSON input.\n' >&2
+            printf 'Usage: ./ai observe capsule <request.json|->\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_observation_capsule.py" "$3"
+        ;;
+    handoff)
+        exec "$SCRIPT_DIR/scripts/handoff.sh"
+        ;;
+    upgrade)
+        if [[ "$#" -ne 1 ]]; then
+            printf 'ERROR: upgrade accepts no additional arguments.\n' >&2
+            printf 'Usage: ./ai upgrade\n' >&2
+            exit 2
+        fi
+
+        exec python3 "$SCRIPT_DIR/scripts/upgrade.py"
+        ;;
+    selftest)
+        exec "$SCRIPT_DIR/scripts/selftest.sh"
+        ;;
+    integrate)
+        if [[ "$#" -lt 2 ]]; then
+            printf 'ERROR: integrate requires doctor, discover, onboard, pack, guide, prompt, or skills.\n' >&2
+            printf 'Usage: ./ai integrate doctor [codex|claude|gemini|grok] [--json]\n' >&2
+            printf '       ./ai integrate discover [codex|claude|gemini|grok] [--json]\n' >&2
+            printf '       ./ai integrate onboard <provider-id> [--json]\n' >&2
+            printf '       ./ai integrate pack export <codex|claude|gemini|grok>\n' >&2
+            printf '       ./ai integrate pack validate <pack.json|->\n' >&2
+            printf '       ./ai integrate guide [codex|claude|gemini|grok]\n' >&2
+            printf '       ./ai integrate prompt <builder|reviewer|recovery|handoff> [codex|claude|gemini|grok]\n' >&2
+            printf '       ./ai integrate skills\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_integration.py" "${@:2}"
+        ;;
+    mission)
+        if [[ "$#" -lt 2 ]]; then
+            printf 'ERROR: mission requires start, approve, status, next, provider-command, invoke, resume, pause, report, instructions, model-pack, ingest, or handoff.\n' >&2
+            printf 'Usage: ./ai mission start <goal> [--provider <provider>] [--model <model>] [--allow <path> --accept <command>]\n' >&2
+            printf '       ./ai mission status [mission-id] [--json]\n' >&2
+            printf '       ./ai mission next [mission-id] [--json]\n' >&2
+            printf '       ./ai mission provider-command [mission-id] [--json]\n' >&2
+            printf '       ./ai mission invoke [mission-id] [--json]\n' >&2
+            printf '       ./ai mission approve <mission-id> --allow <path> --accept <command>\n' >&2
+            printf '       ./ai mission {resume|pause|report} <mission-id>\n' >&2
+            printf '       ./ai mission instructions [provider]\n' >&2
+            printf '       ./ai mission model-pack <mission-id> [--provider <provider>] [--format prompt|json]\n' >&2
+            printf '       ./ai mission ingest <mission-id> <response.json|->\n' >&2
+            printf '       ./ai mission handoff <mission-id> --provider <provider> [--format prompt|json]\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_mission.py" "${@:2}"
+        ;;
+    provider)
+        provider_command="${2:-}"
+        case "$provider_command" in
+            status)
+                exec "$SCRIPT_DIR/scripts/provider_status.sh" "${@:3}"
+                ;;
+            health)
+                if [[ "$#" -ge 2 && "$#" -le 4 ]]; then
+                    exec python3 "$SCRIPT_DIR/scripts/ai_provider_runtime.py" "${@:3}"
+                fi
+                printf 'ERROR: provider health accepts an optional provider and --refresh.\n' >&2
+                printf 'Usage: ./ai provider health [codex|claude|gemini|grok] [--refresh]\n' >&2
+                exit 2
+                ;;
+            runtime)
+                runtime_command="${3:-}"
+                if [[ "$runtime_command" == "run" && "$#" -eq 4 ]]; then
+                    exec python3 "$SCRIPT_DIR/scripts/ai_coding_agent_runtime.py" run "$4"
+                fi
+                if \
+                    { [[ "$runtime_command" == "profile" ]] || [[ "$runtime_command" == "probe" ]]; } \
+                    && { [[ "$#" -eq 3 ]] || [[ "$#" -eq 4 ]]; }
+                then
+                    exec python3 \
+                        "$SCRIPT_DIR/scripts/ai_coding_agent_runtime.py" \
+                        "$runtime_command" \
+                        "${4:-codex}"
+                fi
+                printf 'ERROR: provider runtime requires profile, probe, or run.\n' >&2
+                printf 'Usage: ./ai provider runtime {profile|probe} [codex|claude|gemini|grok]\n' >&2
+                printf '       ./ai provider runtime run <request.json|->\n' >&2
+                exit 2
+                ;;
+            benchmark)
+                if [[ "$#" -ne 3 ]]; then
+                    printf 'ERROR: provider benchmark requires exactly one <request.json|-> input.\n' >&2
+                    printf 'Usage: ./ai provider benchmark <request.json|->\n' >&2
+                    exit 2
+                fi
+                exec python3 "$SCRIPT_DIR/scripts/ai_provider_benchmark.py" "$3"
+                ;;
+            capability-benchmark)
+                if [[ "$#" -lt 3 || "$#" -gt 5 ]]; then
+                    printf 'ERROR: provider capability-benchmark requires <request.json|-> and optional --suite <path>.\n' >&2
+                    printf 'Usage: ./ai provider capability-benchmark <request.json|-> [--suite <path>]\n' >&2
+                    exit 2
+                fi
+                if [[ "$#" -eq 3 ]]; then
+                    exec python3 "$SCRIPT_DIR/scripts/ai_capability_benchmark.py" "$3"
+                fi
+                if [[ "$#" -eq 5 && "$4" == "--suite" ]]; then
+                    exec python3 "$SCRIPT_DIR/scripts/ai_capability_benchmark.py" "$3" --suite "$5"
+                fi
+                printf 'ERROR: provider capability-benchmark requires <request.json|-> and optional --suite <path>.\n' >&2
+                printf 'Usage: ./ai provider capability-benchmark <request.json|-> [--suite <path>]\n' >&2
+                exit 2
+                ;;
+            route)
+                if [[ "$#" -ne 3 ]]; then
+                    printf 'ERROR: provider route requires exactly one <request.json|-> input.\n' >&2
+                    printf 'Usage: ./ai provider route <request.json|->\n' >&2
+                    exit 2
+                fi
+                exec python3 "$SCRIPT_DIR/scripts/ai_provider_routing.py" "$3"
+                ;;
+            handoff)
+                if [[ "$#" -ne 3 ]]; then
+                    printf 'ERROR: provider handoff requires exactly one <request.json|-> input.\n' >&2
+                    printf 'Usage: ./ai provider handoff <request.json|->\n' >&2
+                    exit 2
+                fi
+                exec python3 "$SCRIPT_DIR/scripts/ai_provider_handoff.py" "$3"
+                ;;
+            gemini)
+                if [[ "$#" -ne 3 ]]; then
+                    printf 'ERROR: provider gemini requires exactly one <request.json|-> input.\n' >&2
+                    printf 'Usage: ./ai provider gemini <request.json|->\n' >&2
+                    exit 2
+                fi
+                exec python3 "$SCRIPT_DIR/scripts/ai_provider_gemini.py" "$3"
+                ;;
+            *)
+                printf 'ERROR: provider requires status, health, runtime, benchmark, capability-benchmark, route, handoff, or gemini.\n' >&2
+                printf 'Usage: ./ai provider status [provider-id] [--capability <capability-id>] [--json]\n' >&2
+                printf '       ./ai provider health [codex|claude|gemini|grok] [--refresh]\n' >&2
+                printf '       ./ai provider runtime {profile|probe} [codex|claude|gemini|grok]\n' >&2
+                printf '       ./ai provider runtime run <request.json|->\n' >&2
+                printf '       ./ai provider benchmark <request.json|->\n' >&2
+                printf '       ./ai provider capability-benchmark <request.json|-> [--suite <path>]\n' >&2
+                printf '       ./ai provider route <request.json|->\n' >&2
+                printf '       ./ai provider handoff <request.json|->\n' >&2
+                printf '       ./ai provider gemini <request.json|->\n' >&2
+                exit 2
+                ;;
+        esac
+        ;;
+    benchmark)
+        if [[ "${2:-}" != "fusion" || "$#" -lt 3 ]]; then
+            printf 'ERROR: benchmark requires fusion plus list, run, compare, or report.\n' >&2
+            printf 'Usage: ./ai benchmark fusion list [--json]\n' >&2
+            printf '       ./ai benchmark fusion run <scenario|file> [--agent-result <result.json> --fusion-result <result.json>]\n' >&2
+            printf '       ./ai benchmark fusion compare <agent-result.json> <fusion-result.json>\n' >&2
+            printf '       ./ai benchmark fusion report <comparison.json>\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_fusion_benchmark.py" "${@:3}"
+        ;;
+    develop)
+        develop_command="${2:-}"
+        if [[ "$develop_command" == "recovery" ]]; then
+            recovery_command="${3:-}"
+            if [[ "$recovery_command" == "plan" && "$#" -eq 4 ]]; then
+                exec python3 "$SCRIPT_DIR/scripts/ai_blocker_recovery.py" plan "$4"
+            fi
+            if [[ "$recovery_command" == "run" && "$#" -eq 5 ]]; then
+                exec python3 "$SCRIPT_DIR/scripts/ai_blocker_recovery.py" run "$4" "$5"
+            fi
+            if [[ "$recovery_command" == "resume" && "$#" -eq 4 ]]; then
+                exec python3 "$SCRIPT_DIR/scripts/ai_blocker_recovery.py" resume "$4"
+            fi
+            if [[ "$recovery_command" == "status" && "$#" -eq 4 ]]; then
+                exec python3 "$SCRIPT_DIR/scripts/ai_blocker_recovery.py" status "$4"
+            fi
+            printf 'ERROR: develop recovery requires plan, run, resume, or status with exact arguments.\n' >&2
+            printf 'Usage: ./ai develop recovery plan <request.json|->\n' >&2
+            printf '       ./ai develop recovery run <plan.json|-> <approval-digest>\n' >&2
+            printf '       ./ai develop recovery resume <recovery-id>\n' >&2
+            printf '       ./ai develop recovery status <recovery-id>\n' >&2
+            exit 2
+        fi
+        if [[ "$develop_command" == "goal" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_fusion_session.py" goal "$3"
+        fi
+        if [[ "$develop_command" == "start" && "$#" -eq 4 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_fusion_session.py" start "$3" "$4"
+        fi
+        if [[ "$develop_command" == "continue" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_fusion_session.py" continue "$3"
+        fi
+        if [[ "$develop_command" == "plan" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_goal_controller.py" plan "$3"
+        fi
+        if [[ "$develop_command" == "run" && "$#" -eq 4 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_goal_controller.py" start "$3" "$4"
+        fi
+        if [[ "$develop_command" == "resume" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_goal_controller.py" resume "$3"
+        fi
+        if \
+            [[ "$develop_command" == "status" ]] \
+            && { [[ "$#" -eq 3 ]] || { [[ "$#" -eq 4 && "${4:-}" == "--json" ]]; }; }
+        then
+            if [[ "$#" -eq 3 ]]; then
+                if [[ "$3" == goal-* ]]; then
+                    exec python3 "$SCRIPT_DIR/scripts/ai_goal_controller.py" status "$3"
+                fi
+                exec python3 "$SCRIPT_DIR/scripts/ai_fusion_session.py" status "$3"
+            fi
+            if [[ "$3" == goal-* ]]; then
+                exec python3 "$SCRIPT_DIR/scripts/ai_goal_controller.py" status "$3"
+            fi
+            exec python3 "$SCRIPT_DIR/scripts/ai_fusion_session.py" status "$3" "$4"
+        fi
+        printf 'ERROR: develop requires goal, start, continue, plan, run, resume, recovery, or status with exact arguments.\n' >&2
+        printf 'Usage: ./ai develop goal <contract.json|->\n' >&2
+        printf '       ./ai develop start <contract.json|-> <approval-digest>\n' >&2
+        printf '       ./ai develop continue <session-id>\n' >&2
+        printf '       ./ai develop plan <goal-plan.json|->\n' >&2
+        printf '       ./ai develop run <goal-plan.json|-> <approval-digest>\n' >&2
+        printf '       ./ai develop resume <controller-id>\n' >&2
+        printf '       ./ai develop recovery {plan|run|resume|status} ...\n' >&2
+        printf '       ./ai develop status <session-or-controller-id> [--json]\n' >&2
+        exit 2
+        ;;
+    task)
+        task_command="${2:-}"
+
+        case "$task_command" in
+            verify)
+                if [[ "$#" -ne 3 ]]; then
+                    printf 'ERROR: task verify requires exactly one <capsule-dir> input.\n' >&2
+                    printf 'Usage: ./ai task verify <capsule-dir>\n' >&2
+                    exit 2
+                fi
+
+                exec python3 "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/scripts/ai_task_verify.py" "$3"
+            ;;
+
+            build)
+                if [[ "$#" -ne 3 ]]; then
+                    printf 'ERROR: task build requires exactly one <intent.json|-> input.\n' >&2
+                    printf 'Usage: ./ai task build <intent.json|->\n' >&2
+                    exit 2
+                fi
+
+                exec python3 \
+                    "$SCRIPT_DIR/scripts/ai_task_runner.py" \
+                    build \
+                    -- \
+                    "$3"
+                ;;
+            build-paste)
+                if [[ "$#" -ne 2 ]]; then
+                    printf 'ERROR: task build-paste accepts no additional arguments.\n' >&2
+                    printf 'Usage: ./ai task build-paste\n' >&2
+                    exit 2
+                fi
+
+                exec "$SCRIPT_DIR/scripts/task_build_paste.sh"
+                ;;
+            execute)
+                if [[ "$#" -ne 3 ]]; then
+                    printf 'ERROR: task execute requires exactly one <intent.json|-> input.\n' >&2
+                    printf 'Usage: ./ai task execute <intent.json|->\n' >&2
+                    exit 2
+                fi
+
+                exec \
+                    "$SCRIPT_DIR/scripts/task_execute.sh" \
+                    "$3"
+                ;;
+            execute-paste)
+                if \
+                    [[ "$#" -gt 3 ]] \
+                    || {
+                        [[ "$#" -eq 3 ]] \
+                        && [[ "${3:-}" != "--return" ]]
+                    }
+                then
+                    printf 'ERROR: task execute-paste accepts only the optional --return flag.\n' >&2
+                    printf 'Usage: ./ai task execute-paste [--return]\n' >&2
+                    exit 2
+                fi
+
+                exec \
+                    "$SCRIPT_DIR/scripts/task_execute_paste.sh" \
+                    "${@:3}"
+                ;;
+            run)
+                if [[ "$#" -ne 3 ]]; then
+                    printf 'ERROR: task run requires exactly one <task.json|-> input.\n' >&2
+                    printf 'Usage: ./ai task run <task.json|->\n' >&2
+                    exit 2
+                fi
+
+                exec python3                     "$SCRIPT_DIR/scripts/ai_task_runner.py"                     run                     --                     "$3"
+                ;;
+            paste)
+                if \
+                    [[ "$#" -gt 3 ]] \
+                    || {
+                        [[ "$#" -eq 3 ]] \
+                        && [[ "${3:-}" != "--return" ]]
+                    }
+                then
+                    printf 'ERROR: task paste accepts only the optional --return flag.\n' >&2
+                    printf 'Usage: ./ai task paste [--return]\n' >&2
+                    exit 2
+                fi
+
+                exec \
+                    "$SCRIPT_DIR/scripts/task_paste.sh" \
+                    "${@:3}"
+                ;;
+            *)
+                printf 'ERROR: unknown task command: %s\n' "$task_command" >&2
+                printf 'Usage: ./ai task build <intent.json|->\n' >&2
+                printf '       ./ai task build-paste\n' >&2
+                printf '       ./ai task execute <intent.json|->\n' >&2
+                printf '       ./ai task execute-paste [--return]\n' >&2
+                printf '       ./ai task run <task.json|->\n' >&2
+                printf '       ./ai task paste [--return]\n' >&2
+                exit 2
+                ;;
+        esac
+        ;;
+    workflow)
+        workflow_command="${2:-}"
+        if [[ "$#" -ne 3 ]] || { [[ "$workflow_command" != "run" ]] && [[ "$workflow_command" != "build" ]] && [[ "$workflow_command" != "execute" ]]; }; then
+            printf 'ERROR: workflow requires run, build, or execute plus one JSON input.\n' >&2
+            printf 'Usage: ./ai workflow {run|build|execute} <json-file|->\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_workflow_runner.py" "$workflow_command" "$3"
+        ;;
+    proposal)
+        proposal_command="${2:-}"
+        if [[ "$proposal_command" == "preview" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_proposal_approval.py" preview "$3"
+        fi
+        if [[ "$proposal_command" == "approve" && "$#" -eq 4 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_proposal_approval.py" approve "$3" "$4"
+        fi
+        printf 'ERROR: proposal requires preview with one input, or approve with one input and its exact digest.\n' >&2
+        printf 'Usage: ./ai proposal preview <workflow.json|->\n' >&2
+        printf '       ./ai proposal approve <preview.json|-> <exact-preview-digest>\n' >&2
+        exit 2
+        ;;
+    policy)
+        policy_command="${2:-}"
+        if [[ "$policy_command" == "list" && "$#" -eq 2 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_policy_registry.py" list
+        fi
+        if [[ "$policy_command" == "lookup" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_policy_registry.py" lookup "$3"
+        fi
+        printf 'ERROR: policy requires list, or lookup with one policy identifier.\n' >&2
+        printf 'Usage: ./ai policy list\n' >&2
+        printf '       ./ai policy lookup <policy-id>\n' >&2
+        exit 2
+        ;;
+    profile)
+        profile_command="${2:-}"
+        if [[ "$profile_command" == "list" && "$#" -eq 2 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_workflow_profile.py" list
+        fi
+        if [[ "$profile_command" == "inspect" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_workflow_profile.py" inspect "$3"
+        fi
+        if [[ "$profile_command" == "match" && "$#" -eq 4 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_workflow_profile.py" match "$3" "$4"
+        fi
+        printf 'ERROR: profile requires list, inspect <profile-id>, or match <profile-id> <workflow.json|->.\n' >&2
+        printf 'Usage: ./ai profile list\n' >&2
+        printf '       ./ai profile inspect <profile-id>\n' >&2
+        printf '       ./ai profile match <profile-id> <workflow.json|->\n' >&2
+        exit 2
+        ;;
+    agent)
+        agent_command="${2:-}"
+        if [[ "$agent_command" == "run" ]]; then
+            shift 2
+            exec python3 "$SCRIPT_DIR/scripts/ai_agent_loop.py" "$@"
+        fi
+        if [[ "$agent_command" == "continue" && "$#" -eq 4 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_agent_recovery.py" "$3" "$4"
+        fi
+        if [[ "$agent_command" == "repair" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_agent_repair.py" "$3"
+        fi
+        if [[ "$#" -ne 3 ]] || { [[ "$agent_command" != "plan" ]] && [[ "$agent_command" != "execute" ]] && [[ "$agent_command" != "execute-retry" ]]; }; then
+            printf 'ERROR: agent requires run with a goal, or a lower-level command plus one request JSON input.\n' >&2
+            printf 'Usage: ./ai agent run [--provider <provider-id>] <goal|->\n' >&2
+            printf '       ./ai agent continue <run-reference> <correction|->\n' >&2
+            printf '       ./ai agent repair <run-reference>\n' >&2
+            printf 'Usage: ./ai agent {plan|execute|execute-retry} <request.json|->\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_agent_runner.py" "$agent_command" "$3"
+        ;;
+    parallel)
+        if [[ "$#" -ne 3 || "${2:-}" != "run" ]]; then
+            printf 'ERROR: parallel requires run plus one request JSON input.\n' >&2
+            printf 'Usage: ./ai parallel run <request.json|->\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_parallel_runner.py" "$3"
+        ;;
+    github)
+        github_command="${2:-}"
+        if [[ "$github_command" == "issue" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_github_bridge.py" issue "$3"
+        fi
+        if [[ "$github_command" == "pr-publish" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_github_bridge.py" pr-publish "$3"
+        fi
+        printf 'ERROR: github requires issue with one reference, or pr-publish with one request JSON input.\n' >&2
+        printf 'Usage: ./ai github issue <issue-ref>\n' >&2
+        printf '       ./ai github pr-publish <request.json|->\n' >&2
+        exit 2
+        ;;
+    tool)
+        if [[ "$#" -ne 3 || "${2:-}" != "call" ]]; then
+            printf 'ERROR: tool requires call plus one request JSON input.\n' >&2
+            printf 'Usage: ./ai tool call <request.json|->\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_tool_call.py" call "$3"
+        ;;
+    repo)
+        if [[ "${2:-}" != "map" ]]; then
+            printf 'ERROR: repo requires map.\nUsage: ./ai repo map [<query>] [--json]\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_repository_intelligence.py" map "${@:3}"
+        ;;
+    ask|plan)
+        exec python3 "$SCRIPT_DIR/scripts/ai_repository_intelligence.py" "$command" "${@:2}"
+        ;;
+    session)
+        exec python3 "$SCRIPT_DIR/scripts/ai_sessions.py" "${@:2}"
+        ;;
+    skill)
+        exec python3 "$SCRIPT_DIR/scripts/ai_skills.py" "${@:2}"
+        ;;
+    background)
+        if [[ "$#" -lt 2 ]]; then
+            printf 'ERROR: background requires a subcommand.\n' >&2
+            printf 'Usage: ./ai background {create|list|show|tick|cancel|notifications} ...\n' >&2
+            exit 2
+        fi
+        exec python3 "$SCRIPT_DIR/scripts/ai_background.py" "${@:2}"
+        ;;
+    project)
+        if [[ "$#" -ne 3 ]]; then
+            printf 'ERROR: project requires a subcommand and one JSON input.\n' >&2
+            printf 'Usage: ./ai project create <brief.json|->\n' >&2
+            printf '       ./ai project specify <request.json|->\n' >&2
+            printf '       ./ai project list <request.json|->\n' >&2
+            printf '       ./ai project resume <request.json|->\n' >&2
+            exit 2
+        fi
+        case "${2:-}" in
+            create)
+                exec python3 "$SCRIPT_DIR/scripts/ai_product_factory.py" create "$3"
+                ;;
+            specify)
+                exec python3 "$SCRIPT_DIR/scripts/ai_product_mvp.py" specify "$3"
+                ;;
+            list)
+                exec python3 "$SCRIPT_DIR/scripts/ai_product_portfolio.py" list "$3"
+                ;;
+            resume)
+                exec python3 "$SCRIPT_DIR/scripts/ai_product_portfolio.py" resume "$3"
+                ;;
+            *)
+                printf 'ERROR: unknown project subcommand: %s\n' "${2:-}" >&2
+                printf 'Usage: ./ai project create <brief.json|->\n' >&2
+                printf '       ./ai project specify <request.json|->\n' >&2
+                printf '       ./ai project list <request.json|->\n' >&2
+                printf '       ./ai project resume <request.json|->\n' >&2
+                exit 2
+                ;;
+        esac
+        ;;
+    roles)
+        roles_command="${2:-}"
+        if [[ "$roles_command" == "preview" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_role_workflow.py" preview "$3"
+        fi
+        if [[ "$roles_command" == "run" && "$#" -eq 4 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_role_workflow.py" run "$3" "$4"
+        fi
+        printf 'ERROR: roles requires preview with one request, or run with preview and approval.\n' >&2
+        printf 'Usage: ./ai roles preview <request.json|->\n' >&2
+        printf '       ./ai roles run <preview.json|-> <approval.json|->\n' >&2
+        exit 2
+        ;;
+    operations)
+        operations_command="${2:-}"
+        if [[ "$operations_command" == "preview" && "$#" -eq 3 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_bounded_operations.py" preview "$3"
+        fi
+        if [[ "$operations_command" == "run" && "$#" -eq 4 ]]; then
+            exec python3 "$SCRIPT_DIR/scripts/ai_bounded_operations.py" run "$3" "$4"
+        fi
+        printf 'ERROR: operations requires preview with one request, or run with preview and approval.\n' >&2
+        printf 'Usage: ./ai operations preview <request.json|->\n' >&2
+        printf '       ./ai operations run <preview.json|-> <approval.json|->\n' >&2
+        exit 2
+        ;;
+    *)
+        printf 'ERROR: unknown command: %s\n' "$command" >&2
+        printf 'Run ./ai help to see available commands.\n' >&2
+        exit 2
+        ;;
+esac

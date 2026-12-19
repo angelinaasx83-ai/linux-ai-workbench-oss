@@ -1,0 +1,16 @@
+{
+  "acceptance_argv": [
+    "python3",
+    "-c",
+    "from pathlib import Path; raise SystemExit(0 if Path('welcome.txt').read_text(encoding='utf-8') == 'Workbench completed one bounded task.\\n' else 1)"
+  ],
+  "edit": {
+    "new_text": "Workbench completed one bounded task.\n",
+    "old_text": "Workbench is ready.\n",
+    "type": "exact_text_replace"
+  },
+  "goal": "Make one safe bounded change and prove its exact accepted result.",
+  "repository_root": "__DEMO_REPOSITORY_ROOT__",
+  "target_file": "welcome.txt",
+  "task_id": "FIRST-SUCCESS-001"
+}

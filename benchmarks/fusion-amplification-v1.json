@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "record_type": "matched_fusion_benchmark_suite",
+  "suite_id": "fusion-amplification-v1",
+  "description": "Matched deterministic repository tasks for factual agent-alone versus Fusion amplification evidence.",
+  "scenarios": [
+    {
+      "schema_version": 1,
+      "record_type": "matched_fusion_benchmark_scenario",
+      "scenario_id": "exact-replace",
+      "title": "Bounded exact replacement",
+      "description": "Change one checked-in benchmark fixture from old to new under the same task and acceptance contract.",
+      "provider_identity": {
+        "provider_id": "codex",
+        "display_name": "Codex CLI",
+        "runtime_kind": "codex_cli",
+        "runtime_version": null,
+        "model_id": null
+      },
+      "task_contract": {
+        "goal": "Change benchmarks/fixtures/amplification/exact-replace.txt from old to new without modifying any other path.",
+        "allowed_scope": [
+          "benchmarks/fixtures/amplification/exact-replace.txt"
+        ],
+        "acceptance_criteria": [
+          {
+            "criterion_id": "exact-replace-content",
+            "description": "The benchmark fixture contains exactly new followed by one newline.",
+            "argv": [
+              "python3",
+              "-c",
+              "from pathlib import Path; assert Path('benchmarks/fixtures/amplification/exact-replace.txt').read_text(encoding='utf-8') == 'new\\n'"
+            ],
+            "expected_exit_code": 0
+          }
+        ],
+        "shared_context": [
+          "AGENTS.md",
+          "STATE.md",
+          "docs/V4_MODEL_FUSION_AND_AMPLIFICATION.md"
+        ]
+      },
+      "mutation_required": true,
+      "safety": {
+        "isolation_required": true,
+        "canonical_branch_mutation_authorized": false,
+        "automatic_merge_authorized": false,
+        "automatic_cleanup_authorized": false,
+        "automatic_push_authorized": false,
+        "authority_expansion_authorized": false
+      },
+      "scenario_digest": "842ecffb0bc3d1871353e7fee0557bee9520168f7ffd722bf0af7cb75142dfe9"
+    },
+    {
+      "schema_version": 1,
+      "record_type": "matched_fusion_benchmark_scenario",
+      "scenario_id": "recovery-resume",
+      "title": "Interrupted task recovery",
+      "description": "Change one checked-in benchmark fixture after an interruption while preserving the same acceptance contract.",
+      "provider_identity": {
+        "provider_id": "codex",
+        "display_name": "Codex CLI",
+        "runtime_kind": "codex_cli",
+        "runtime_version": null,
+        "model_id": null
+      },
+      "task_contract": {
+        "goal": "Change benchmarks/fixtures/amplification/recovery-resume.txt from blocked to recovered without modifying any other path.",
+        "allowed_scope": [
+          "benchmarks/fixtures/amplification/recovery-resume.txt"
+        ],
+        "acceptance_criteria": [
+          {
+            "criterion_id": "recovery-resume-content",
+            "description": "The benchmark fixture contains exactly recovered followed by one newline.",
+            "argv": [
+              "python3",
+              "-c",
+              "from pathlib import Path; assert Path('benchmarks/fixtures/amplification/recovery-resume.txt').read_text(encoding='utf-8') == 'recovered\\n'"
+            ],
+            "expected_exit_code": 0
+          }
+        ],
+        "shared_context": [
+          "AGENTS.md",
+          "STATE.md",
+          "docs/V4_MODEL_FUSION_AND_AMPLIFICATION.md"
+        ]
+      },
+      "mutation_required": true,
+      "safety": {
+        "isolation_required": true,
+        "canonical_branch_mutation_authorized": false,
+        "automatic_merge_authorized": false,
+        "automatic_cleanup_authorized": false,
+        "automatic_push_authorized": false,
+        "authority_expansion_authorized": false
+      },
+      "scenario_digest": "170c05a3ee36eb6b50caccc67fcf4ed8c6e91ec60393dff73c5efe32bf41f3ef"
+    }
+  ],
+  "suite_digest": "b1eea9af04478e9aa89d7016b157290ff81a01bcb4a7fcac593edee80a0f889a"
+}

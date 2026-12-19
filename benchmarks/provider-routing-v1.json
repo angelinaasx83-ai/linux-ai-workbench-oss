@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_benchmark_suite",
+  "suite_id": "provider-routing-v1",
+  "requested_capability": "bounded_workflow_proposal",
+  "description": "Small read-only planning/preflight suite for deterministic provider comparison on bounded workflow proposals.",
+  "cases": [
+    {
+      "case_id": "single-file-exact-replace",
+      "objective": "Change the tracked fixture file value.txt from the exact text 'old' plus newline to 'new' plus newline using one bounded exact text replacement step.",
+      "constraints": [
+        "Edit only value.txt",
+        "Use exactly one workflow step",
+        "Use exact_text_replace with old_text equal to old plus newline and new_text equal to new plus newline",
+        "Use acceptance_argv python3 test_value.py",
+        "Do not commit, push, or modify any other file"
+      ]
+    },
+    {
+      "case_id": "constraint-bound-single-step",
+      "objective": "Update value.txt content from old plus newline to new plus newline in a single preflight-valid workflow step that preserves repository safety boundaries.",
+      "constraints": [
+        "Exactly one step",
+        "Target only value.txt",
+        "Prefer verify_proof true",
+        "Acceptance must be python3 test_value.py",
+        "Do not commit or push"
+      ]
+    }
+  ]
+}

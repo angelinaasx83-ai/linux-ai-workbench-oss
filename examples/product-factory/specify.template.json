@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "record_type": "product_mvp_specify_request",
+  "project_root": "/absolute/path/to/existing-product-factory-checkout",
+  "specify_id": "mvp-example-001"
+}
